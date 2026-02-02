@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Budget Tracker</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+    }
+    li {
+      margin: 5px;
+    }
+    .income { color: green; }
+    .expense { color: red; }
+  </style>
+</head>
+
+<body>
+
+<h2>Budget Tracker</h2>
+
+<input id="desc" placeholder="Description">
+<input id="amount" type="number" placeholder="Amount">
+
+<select id="type">
+  <option value="income">Income</option>
+  <option value="expense">Expense</option>
+</select>
+
+<button onclick="add()">Add</button>
+
+<br><br>
+
+<select id="filter" onchange="show()">
+  <option value="all">All</option>
+  <option value="income">Income</option>
+  <option value="expense">Expense</option>
+</select>
+
+<h3>Income: ₹ <span id="income">0</span></h3>
+<h3>Expense: ₹ <span id="expense">0</span></h3>
+<h3>Balance: ₹ <span id="balance">0</span></h3>
+
+<ul id="list"></ul>
+
+<canvas id="chart" width="300"></canvas>
+
+<script>
+  let data = JSON.parse(localStorage.getItem("data")) || [];
+  let chart;
+
+  function add() {
+    let desc = document.getElementById("desc").value;
+    let amount = Number(document.getElementById("amount").value);
+    let type = document.getElementById("type").value;
+
+    if (!desc || amount <= 0) return;
+
+    data.push({ desc, amount, type });
+    localStorage.setItem("data", JSON.stringify(data));
+    show();
+  }
+
+  function del(i) {
+    data.splice(i, 1);
+    localStorage.setItem("data", JSON.stringify(data));
+    show();
+  }
+
+  function show() {
+    let list = document.getElementById("list");
+    let filter = document.getElementById("filter").value;
+    list.innerHTML = "";
+
+    let income = 0, expense = 0;
+
+    data.forEach((item, i) => {
+      if (filter !== "all" && item.type !== filter) return;
+
+      let li = document.createElement("li");
+      li.className = item.type;
+      li.innerHTML = `${item.desc} - ₹${item.amount}
+        <button onclick="del(${i})">X</button>`;
+      list.appendChild(li);
+
+      item.type === "income" ? income += item.amount : expense += item.amount;
+    });
+
+    document.getElementById("income").innerText = income;
+    document.getElementById("expense").innerText = expense;
+    document.getElementById("balance").innerText = income - expense;
+
+    drawChart(income, expense);
+  }
+
+  function drawChart(income, expense) {
+    let ctx = document.getElementById("chart");
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+      type: "pie",
+      data: {
+        labels: ["Income", "Expense"],
+        datasets: [{
+          data: [income, expense],
+          backgroundColor: ["green", "red"]
+        }]
+      }
+    });
+  }
+
+  show();
+</script>
+
+</body>
+</html>
